@@ -1,9 +1,17 @@
 import { initScale, resetScale } from './scale.js';
 import { initEffects, resetEffects } from './effects.js';
+import { sendData } from './api.js';
+import { showSuccessMessage, showErrorMessage, isMessageShown } from './messages.js';
+import { isEscapeKey } from './util.js';
 
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
 const HASHTAG_PATTERN = /^#[a-zа-яё0-9]{1,19}$/i;
+
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
@@ -11,14 +19,13 @@ const uploadInput = uploadForm.querySelector('.img-upload__input');
 const cancelButton = uploadForm.querySelector('.img-upload__cancel');
 const hashtagsField = uploadForm.querySelector('.text__hashtags');
 const commentField = uploadForm.querySelector('.text__description');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextClass: 'img-upload__field-wrapper--error',
 });
-
-const isEscapeKey = (evt) => evt.key === 'Escape';
 
 const getHashtags = (value) => {
   const trimmedValue = value.trim();
@@ -79,33 +86,62 @@ pristine.addValidator(
 );
 
 const onDocumentKeydown = (evt) => {
-  if (isEscapeKey(evt) && !isTextFieldFocused()) {
+  if (isEscapeKey(evt) && !isTextFieldFocused() && !isMessageShown()) {
     evt.preventDefault();
     closeUploadForm();
   }
 };
 
-const onCancelButtonClick = () => {
+const onCancelButtonClick = (evt) => {
+  evt.preventDefault();
   closeUploadForm();
+};
+
+const onFormReset = () => {
+  pristine.reset();
+  resetScale();
+  resetEffects();
 };
 
 const onUploadInputChange = () => {
   openUploadForm();
 };
 
+const blockSubmitButton = () => {
+  submitButton.disabled = true;
+  submitButton.textContent = SubmitButtonText.SENDING;
+};
+
+const unblockSubmitButton = () => {
+  submitButton.disabled = false;
+  submitButton.textContent = SubmitButtonText.IDLE;
+};
+
 const onFormSubmit = (evt) => {
+  evt.preventDefault();
+
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
   }
+
+  blockSubmitButton();
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      showSuccessMessage();
+    })
+    .catch(() => {
+      showErrorMessage();
+    })
+    .finally(() => {
+      unblockSubmitButton();
+    });
 };
 
 function closeUploadForm () {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   uploadForm.reset();
-  pristine.reset();
-  resetScale();
-  resetEffects();
   document.removeEventListener('keydown', onDocumentKeydown);
 }
 
@@ -119,6 +155,7 @@ const initUploadForm = () => {
   uploadInput.addEventListener('change', onUploadInputChange);
   cancelButton.addEventListener('click', onCancelButtonClick);
   uploadForm.addEventListener('submit', onFormSubmit);
+  uploadForm.addEventListener('reset', onFormReset);
   initScale();
   initEffects();
 };

@@ -1,3 +1,5 @@
+import { isEscapeKey } from './util.js';
+
 const COMMENTS_PER_PORTION = 5;
 
 const bigPicture = document.querySelector('.big-picture');
@@ -13,8 +15,6 @@ const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
 let currentComments = [];
 let shownCommentsCount = 0;
-
-const isEscapeKey = (evt) => evt.key === 'Escape';
 
 const createComment = ({ avatar, name, message }) => {
   const comment = document.createElement('li');
