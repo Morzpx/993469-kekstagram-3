@@ -7,6 +7,7 @@ import { isEscapeKey } from './util.js';
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
 const HASHTAG_PATTERN = /^#[a-zа-яё0-9]{1,19}$/i;
+const FILE_TYPES = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
 const SubmitButtonText = {
   IDLE: 'Опубликовать',
@@ -20,6 +21,8 @@ const cancelButton = uploadForm.querySelector('.img-upload__cancel');
 const hashtagsField = uploadForm.querySelector('.text__hashtags');
 const commentField = uploadForm.querySelector('.text__description');
 const submitButton = uploadForm.querySelector('.img-upload__submit');
+const previewImage = uploadForm.querySelector('.img-upload__preview img');
+const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -103,7 +106,29 @@ const onFormReset = () => {
   resetEffects();
 };
 
+const isImageFile = (file) => {
+  const fileName = file.name.toLowerCase();
+  return FILE_TYPES.some((type) => fileName.endsWith(type));
+};
+
+const showUploadedPhoto = (file) => {
+  const photoUrl = URL.createObjectURL(file);
+
+  previewImage.src = photoUrl;
+  effectsPreviews.forEach((preview) => {
+    preview.style.backgroundImage = `url('${photoUrl}')`;
+  });
+};
+
 const onUploadInputChange = () => {
+  const file = uploadInput.files[0];
+
+  if (!file || !isImageFile(file)) {
+    uploadInput.value = '';
+    return;
+  }
+
+  showUploadedPhoto(file);
   openUploadForm();
 };
 
